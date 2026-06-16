@@ -39,16 +39,19 @@ header{
   color:white;
   padding:72px 20px 92px;
   text-align:center;
-  background:linear-gradient(135deg,#020617 0%,#111827 50%,#334155 100%);
+  background:linear-gradient(135deg,#020617,#111827,#2563eb,#10b981,#111827);background-size:400% 400%;animation:heroWave 12s ease infinite;
+  background-size:300% 300%;
+  
 }
 header:before{
   content:"";
   position:absolute;
   inset:-40%;
   background:
-    radial-gradient(circle, rgba(255,255,255,.14) 0 2px, transparent 2px 70px);
+    radial-gradient(circle, rgba(255,255,255,.18) 0 2px, transparent 2px 70px);
   transform:rotate(8deg);
   opacity:.45;
+  animation:heroDots 18s linear infinite;
 }
 header h1, header p{position:relative}
 header h1{
@@ -415,11 +418,105 @@ hr{
 }
 .postCard small{color:#64748b}
 
+
+@keyframes heroGradient{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+@keyframes heroDots{
+  0%{transform:rotate(8deg) translateY(0)}
+  100%{transform:rotate(8deg) translateY(90px)}
+}
+
+
+.mouseGlow{
+  position:absolute;
+  width:380px;
+  height:380px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle, rgba(255,255,255,.18) 0%, rgba(255,255,255,.08) 35%, transparent 70%);
+  transform:translate(-50%,-50%);
+  transition:transform .08s linear;
+  z-index:1;
+}
+header h1, header p{position:relative;z-index:3}
+
+
+@keyframes heroWave{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+
+.doctorList{
+  background:#f8fafc;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:10px;
+  margin-top:10px;
+}
+.doctorName{
+  display:inline-block;
+  background:#eef2ff;
+  color:#1e3a8a;
+  border-radius:999px;
+  padding:5px 10px;
+  margin:4px 3px;
+  font-size:13px;
+  font-weight:700;
+}
+
+
+.doctorName{
+  cursor:pointer;
+  border:none;
+}
+.doctorName:hover{
+  background:#dbeafe;
+  transform:translateY(-1px);
+}
+.doctorPanel{
+  margin-top:14px;
+  background:#ffffff;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:16px;
+  box-shadow:0 12px 28px rgba(15,23,42,.08);
+}
+.resourceCard{
+  background:#f8fafc;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:12px;
+  margin-top:10px;
+}
+.resourceActions{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:10px;
+  margin-top:10px;
+}
+.resourceActions a{
+  display:block;
+  background:#111827;
+  color:white!important;
+  text-decoration:none;
+  text-align:center;
+  padding:10px;
+  border-radius:12px;
+  font-weight:700;
+}
+.resourceActions a:hover{background:#374151}
+
 </style>
 
 </head>
 <body>
 <header>
+<div id="mouseGlow" class="mouseGlow"></div>
 <h1>مساري الدراسي</h1>
 <p>منصة ذكية تساعد طالب الجامعة على فهم تخصصه، تنظيم جدوله الدراسي، الوصول إلى الشروحات والملخصات والاختبارات، والتواصل مع مجتمع جامعته.</p>
 </header>
@@ -433,6 +530,7 @@ hr{
   <div class="sideTitle">مساري</div>
   <a href="#accountSection" onclick="closeSideMenu()">👤 الحساب</a>
   <a href="#scheduleSection" onclick="showSideSchedule(); closeSideMenu()">📅 الجدول الدراسي</a>
+  <a href="#doctorsSection" onclick="closeSideMenu()">👨‍🏫 الدكاترة</a>
   <a href="#universityCommunitySection" onclick="closeSideMenu()">🏫 المجتمعات</a>
   <a href="#commentsSection" onclick="closeSideMenu()">💬 التعليقات</a>
   <a href="#securitySection" onclick="closeSideMenu()">🛡️ الأمان</a>
@@ -640,6 +738,28 @@ hr{
 </div>
 </section>
 
+
+
+<section id="doctorsSection" class="card">
+<h2>👨‍🏫 دكاترة المواد</h2>
+<p>أضف اسم الدكتور واختر المادة، وسيظهر اسم الدكتور داخل بطاقة المادة نفسها.</p>
+
+<div class="grid">
+  <div>
+    <label>اسم الدكتور</label>
+    <input id="doctorNameInput" placeholder="مثال: د. أحمد محمد">
+  </div>
+  <div>
+    <label>المادة</label>
+    <select id="doctorSubjectSelect">
+      <option value="">اختر المادة</option>
+    </select>
+  </div>
+</div>
+
+<button onclick="addDoctorToSubject()">إضافة الدكتور للمادة</button>
+<div id="doctorSavedMessage" class="profileSummary hidden"></div>
+</section>
 
 <section id="scheduleSection" class="card hidden">
 <h2 class="step-title"><span class="step-num">3</span> منظم جدول الدراسة</h2>
@@ -855,6 +975,73 @@ function chatGPTSummaryQuizReviews(subjectName) {
   return "https://chatgpt.com/?q=" + encodeURIComponent(prompt);
 }
 
+
+function getSubjectDoctors() {
+  return JSON.parse(localStorage.getItem("masariSubjectDoctors") || "{}");
+}
+
+function saveSubjectDoctors(data) {
+  localStorage.setItem("masariSubjectDoctors", JSON.stringify(data));
+}
+
+function refreshDoctorSubjectSelect(list) {
+  const select = document.getElementById("doctorSubjectSelect");
+  if (!select) return;
+  select.innerHTML = '<option value="">اختر المادة</option>';
+  (list || currentSubjects || fallbackSubjects || []).forEach(item => {
+    const opt = document.createElement("option");
+    opt.value = item[0];
+    opt.textContent = item[0];
+    select.appendChild(opt);
+  });
+}
+
+function addDoctorToSubject() {
+  const name = document.getElementById("doctorNameInput").value.trim();
+  const subject = document.getElementById("doctorSubjectSelect").value;
+
+  if (!name || !subject) {
+    alert("اكتب اسم الدكتور واختر المادة");
+    return;
+  }
+
+  const data = getSubjectDoctors();
+  data[subject] = data[subject] || [];
+
+  if (!data[subject].includes(name)) {
+    data[subject].push(name);
+  }
+
+  saveSubjectDoctors(data);
+  document.getElementById("doctorNameInput").value = "";
+
+  const msg = document.getElementById("doctorSavedMessage");
+  if (msg) {
+    msg.classList.remove("hidden");
+    msg.innerHTML = "تمت إضافة <strong>" + name + "</strong> إلى مادة <strong>" + subject + "</strong>.";
+  }
+
+  renderSubjects(currentSubjects || fallbackSubjects);
+}
+
+function doctorsHtmlForSubject(subjectName) {
+  const data = getSubjectDoctors();
+  const doctors = data[subjectName] || [];
+  const safeId = subjectName.replace(/[^a-zA-Z0-9\u0600-\u06FF]/g, "_");
+
+  if (doctors.length === 0) {
+    return `<div class="doctorList"><strong>الدكاترة:</strong><br><span class="doctorName">لم تتم إضافة دكاترة بعد</span></div>`;
+  }
+
+  return `
+    <div class="doctorList">
+      <strong>الدكاترة الذين يشرحون هذه المادة:</strong><br>
+      ${doctors.map(d => `<span class="doctorName" onclick="showDoctorResources('${subjectName.replace(/'/g, "\\'")}','${d.replace(/'/g, "\\'")}','doctor_panel_${safeId}')">${d}</span>`).join("")}
+      <div id="doctor_panel_${safeId}"></div>
+    </div>`;
+}
+
+
 function renderSubjects(list) {
   const box = document.getElementById("subjects");
   box.innerHTML = "";
@@ -870,6 +1057,7 @@ function renderSubjects(list) {
           <p><strong>ساعات الدراسة المقترحة:</strong> ${item[6]}</p>
           <p><strong>قبل المادة:</strong> ${item[7]}</p>
           <p><strong>بعد المادة:</strong> ${item[8]}</p>
+          ${doctorsHtmlForSubject(item[0])}
           <hr>
           <p><strong>شرح AI حسب مستواك:</strong> اختر مبتدئ / متوسط / متقدم، وسيتم تبسيط المادة لك حسب مستواك.</p>
           <p><strong>خطة مذاكرة:</strong> يقترح الموقع خطة أسبوعية للمادة حسب صعوبتها وساعات الدراسة.</p>
@@ -897,6 +1085,7 @@ function showSubjects() {
   document.getElementById("welcome").innerText = `مرحباً ${name} — ${uni} — ${major}`;
   currentSubjects = subjectsByMajor[major] || fallbackSubjects;
   renderSubjects(currentSubjects);
+  refreshDoctorSubjectSelect(currentSubjects);
   refreshScheduleSubjects(currentSubjects);
   window.scrollTo({top:document.getElementById("result").offsetTop-10,behavior:"smooth"});
 }
@@ -1239,6 +1428,7 @@ function goToSchedule() {
 }
 
 document.addEventListener("DOMContentLoaded", function() {
+  refreshDoctorSubjectSelect(currentSubjects || fallbackSubjects);
   populateCommunityUniversities();
   populateAuthSelects();
   applyLoggedInState();
@@ -1350,6 +1540,52 @@ function closeSideMenu(){
   document.getElementById("menuOverlay").classList.remove("show");
 }
 
+
+function youtubeSearchForDoctor(subject, doctor) {
+  return "https://www.youtube.com/results?search_query=" + encodeURIComponent(subject + " " + doctor + " شرح");
+}
+
+function chatGPTDoctorLink(subject, doctor) {
+  const prompt = `أريد أن أدرس مادة: ${subject} مع الدكتور: ${doctor}.
+
+رتب لي صفحة مذاكرة خاصة بهذه المادة وهذا الدكتور:
+1. ملخص واضح للمادة.
+2. أهم المواضيع التي غالباً يركز عليها الدكتور.
+3. طريقة مذاكرة مناسبة لأسلوب الدكتور.
+4. خطة مذاكرة أسبوعية.
+5. اختبار قصير من 10 أسئلة مع الإجابات.
+6. نصائح للحصول على درجة عالية في هذه المادة.`;
+  return "https://chatgpt.com/?q=" + encodeURIComponent(prompt);
+}
+
+function showDoctorResources(subject, doctor, panelId) {
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+
+  panel.innerHTML = `
+    <div class="doctorPanel">
+      <h3>📚 مصادر ${doctor} لمادة ${subject}</h3>
+      <p>هنا تظهر الملخصات والشروحات الخاصة بهذا الدكتور في هذه المادة.</p>
+
+      <div class="resourceCard">
+        <strong>ملخص الدكتور</strong>
+        <p>ملخص مبسط لأهم أفكار المادة حسب الدكتور، مع أهم النقاط التي يجب التركيز عليها قبل الاختبار.</p>
+      </div>
+
+      <div class="resourceCard">
+        <strong>طريقة مذاكرة المادة مع هذا الدكتور</strong>
+        <p>راجع المحاضرات أولاً، ثم شاهد شرحاً إضافياً، وبعدها حل اختبار قصير للتأكد من فهمك.</p>
+      </div>
+
+      <div class="resourceActions">
+        <a target="_blank" href="${youtubeSearchForDoctor(subject, doctor)}">▶️ شروحات يوتيوب لهذا الدكتور</a>
+        <a target="_blank" href="${chatGPTDoctorLink(subject, doctor)}">🤖 ملخص + اختبار ChatGPT</a>
+      </div>
+    </div>
+  `;
+}
+
 </script>
 </body>
 </html>
+
